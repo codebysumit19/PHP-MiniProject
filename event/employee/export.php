@@ -1,34 +1,51 @@
 <?php
 session_start();
 if (!isset($_SESSION['email'])) {
-  header('Location: ../login.php');
-  exit;
+    header('Location: ../login.php');
+    exit;
 }
 
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "alldata";
+// Auto logout after 50 minutes of inactivity
+$timeout = 50 * 60;
 
-$conn = new mysqli($servername, $username, $password, $dbname);
-if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
+}
+$_SESSION['last_activity'] = time();
 
-// Fetch data
-$sql = "SELECT * FROM employees";
+require_once '../db.php';
+
+$sql    = "SELECT * FROM employees";
 $result = $conn->query($sql);
 
-header('Content-Type: text/csv');
-header('Content-Disposition: attachment; filename="events.csv"');
+// CSV headers
+header('Content-Type: text/csv; charset=utf-8');
+header('Content-Disposition: attachment; filename="employees.csv"');
 
 $output = fopen('php://output', 'w');
-// Header row
-fputcsv($output, ['id', 'ename', 'dob', 'gender', 'email', 'pnumber', 'address', 'designation', 'salary', 'joining_date', 'aadhar']);
+fputcsv($output, [
+    'Employee ID',
+    'Department ID',
+    'Full Name',
+    'Date of Birth',
+    'Gender',
+    'Email',
+    'Phone Number',
+    'Address',
+    'Designation',
+    'Salary',
+    'Date of Joining',
+    'Aadhar / ID'
+]);
 
 if ($result && $result->num_rows > 0) {
     while ($row = $result->fetch_assoc()) {
         fputcsv($output, [
             $row["id"],
+            $row["department_id"],
             $row["ename"],
             $row["dob"],
             $row["gender"],
@@ -42,7 +59,6 @@ if ($result && $result->num_rows > 0) {
         ]);
     }
 }
-
 fclose($output);
 $conn->close();
-?>
+exit;

@@ -1,34 +1,53 @@
 <?php
 session_start();
 if (!isset($_SESSION['email'])) {
-  header('Location: ../login.php');
-  exit;
+    header('Location: ../login.php');
+    exit;
 }
 
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "alldata";
+// Auto logout after 5 minutes (300 seconds) of inactivity
+$timeout = 5 * 60; // 5 minutes
 
-$conn = new mysqli($servername, $username, $password, $dbname);
-if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
+}
 
-// Fetch data
-$sql = "SELECT * FROM departments";
+// update last activity time stamp
+$_SESSION['last_activity'] = time();
+
+require_once '../db.php';
+
+$sql    = "SELECT * FROM departments";
 $result = $conn->query($sql);
 
-header('Content-Type: text/csv');
-header('Content-Disposition: attachment; filename="events.csv"');
+// CSV headers (must be before any output)
+header('Content-Type: text/csv; charset=utf-8');
+header('Content-Disposition: attachment; filename="departments.csv"');
 
+// open output stream
 $output = fopen('php://output', 'w');
-// Header row
-fputcsv($output, ['Department ID', 'Department Name', 'Email', 'Contact Number', 'Number of Employees', 'Department Responsibilities', 'Annual Budget', 'Department Status', 'Description']);
 
+// header row
+fputcsv($output, [
+    'Department ID',          // business department_id
+    'Department Name',
+    'Email',
+    'Contact Number',
+    'Number of Employees',
+    'Department Responsibilities',
+    'Annual Budget',
+    'Department Status',
+    'Description'
+]);
+
+// data rows
 if ($result && $result->num_rows > 0) {
     while ($row = $result->fetch_assoc()) {
         fputcsv($output, [
-            $row['id'],
+            $row['department_id'], // show business ID
             $row['dname'],
             $row['email'],
             $row['number'],
@@ -36,11 +55,11 @@ if ($result && $result->num_rows > 0) {
             $row['resp'],
             $row['budget'],
             $row['status'],
-            $row["description"]
+            $row['description'],
         ]);
     }
 }
 
 fclose($output);
 $conn->close();
-?>
+exit;

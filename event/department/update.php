@@ -1,179 +1,151 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #e8f5e9, #ffffff);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 25px;
-            font-size: 1.8em;
-        }
-
-        h2 {
-            font-size: 1.1em;
-        }
-
-        form {
-            background-color: #fff;
-            padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
-            width: 100%;
-            max-width: 600px;
-            overflow-y: auto;
-            max-height: 90vh;
-            transition: box-shadow 0.3s ease;
-        }
-
-        input[type="text"],
-        input[type="date"],
-        input[type="email"],
-        input[type="number"],
-        textarea,
-        select {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 1em;
-            background-color: #fafafa;
-            transition: all 0.3s ease;
-        }
-
-        textarea {
-            resize: none;
-            height: 80px;
-        }
-
-        input[type="radio"] {
-            margin: 0 8px;
-        }
-
-        button {
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            width: 100%;
-            font-size: 1.1em;
-            margin-top: 20px;
-            transition: background 0.3s ease, transform 0.2s ease;
-        }
-
-        button:hover {
-            background-color: #249f60;
-            transform: scale(1.02);
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        /* Responsive design */
-        @media (max-width: 600px) {
-            form {
-                padding: 18px;
-                font-size: 14px;
-            }
-
-            h1 {
-                font-size: 1.5em;
-            }
-
-            h2 {
-                font-size: 1em;
-            }
-
-            button {
-                font-size: 1em;
-            }
-        }
-    </style>
-</head>
-<body>
 <?php
 session_start();
 if (!isset($_SESSION['email'])) {
-  header('Location: ../login.php');
-  exit;
+    header('Location: ../login.php');
+    exit;
 }
 
+// Auto logout after 5 minutes (300 seconds) of inactivity
+$timeout = 5 * 60; // 5 minutes
 
-    $conn = new mysqli("localhost", "root", "", "alldata");
-    if ($conn->connect_error) {
-        die("Connection failed: " . $conn->connect_error);
-    }
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
+}
+$_SESSION['last_activity'] = time();
 
-    if (!isset($_GET['id'])) {
-        die("No event ID provided.");
-    }
+require_once '../db.php';
 
-    $id = intval($_GET['id']);
-    $stmt = $conn->prepare("SELECT * FROM departments WHERE id = ?");
-    $stmt->bind_param("i", $id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $row = $result->fetch_assoc();
+if (!isset($_GET['id'])) {
+    die("No department ID provided.");
+}
+$id = $_GET['id']; // internal PK (VARCHAR 100)
+$stmt = $conn->prepare("SELECT * FROM departments WHERE id = ?");
+$stmt->bind_param("s", $id);
+$stmt->execute();
+$result = $stmt->get_result();
+$row = $result->fetch_assoc();
+$stmt->close();
+if (!$row) { die("Department not found!"); }
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Update Department</title>
+<link rel="icon" type="image/png" href="../fi-snsuxx-php-logo.jpg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html, body{height:100%;}
+body{
+    font-family:Arial,sans-serif;
+    background:linear-gradient(135deg,#e8f5e9,#ffffff);
+    display:flex;
+    flex-direction:column;
+}
+.main-wrapper{
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:20px 0;
+}
+form{
+    background:#fff;padding:25px;border-radius:10px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.1);
+    width:100%;max-width:600px;max-height:80vh;overflow-y:auto;
+}
+h1{text-align:center;margin-bottom:20px}
+h2{font-size:1.1em;margin-top:10px}
+input[type="text"],input[type="email"],input[type="number"],input[type="tel"],textarea{
+    width:100%;padding:10px;margin-top:5px;
+    border:1px solid #ccc;border-radius:6px;background:#fafafa;
+}
+textarea{resize:none;height:80px}
+button{
+    background:#4CAF50;color:#fff;border:none;padding:12px;
+    border-radius:6px;cursor:pointer;width:100%;font-size:1.1em;margin-top:20px;
+}
+button:hover{background:#249f60}
+</style>
+</head>
+<body>
+<?php
+$pageTitle = 'Update Department Data';
+$showExport = false;
+include '../header.php';
+?>
 
-    if (!$row) {
-        die("Event not found!");
-    }
-    ?>
-
-
+<div class="main-wrapper">
     <form action="get.php" method="POST">
         <h1>Update Department Data</h1>
-        <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
+
+        <!-- internal primary key (hidden) -->
+        <input type="hidden" name="id" value="<?php echo htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+
+        <!-- Business department_id editable -->
+        <h2>Department ID:
+            <input type="text" name="department_id"
+                   value="<?php echo htmlspecialchars($row['department_id'], ENT_QUOTES, 'UTF-8'); ?>"
+                   maxlength="100" required>
+        </h2>
+
         <h2>Department Name:
-            <input type="text" name="dname"  pattern="[A-Za-z\s]+" 
-         title="Only letters and spaces allowed" placeholder="Department Name" value="<?php echo $row['dname']; ?>" required>
+            <input type="text" name="dname"
+                   value="<?php echo htmlspecialchars($row['dname'], ENT_QUOTES, 'UTF-8'); ?>"
+                   pattern="[A-Za-z\s]+" required>
         </h2>
 
         <h2>Email:
-            <input type="email" name="email" placeholder="Email" value="<?php echo $row['email']; ?>" required>
+            <input type="email" name="email"
+                   value="<?php echo htmlspecialchars($row['email'], ENT_QUOTES, 'UTF-8'); ?>" required>
         </h2>
 
         <h2>Contact Number:
-            <input type="number" placeholder="Contact Number" name="number" min="10" max="13" value="<?php echo $row['number']; ?>" required>
+            <input type="tel" name="number" minlength="10" maxlength="13"
+                   value="<?php echo htmlspecialchars($row['number'], ENT_QUOTES, 'UTF-8'); ?>" required>
         </h2>
 
         <h2>Number of Employees:
-            <input type="number" placeholder="Number of Employees" name="nemployees" value="<?php echo $row['nemployees']; ?>" required>
+            <input type="number" name="nemployees" min="1"
+                   value="<?php echo (int)$row['nemployees']; ?>" required>
         </h2>
 
-        <h2>Department Responsibilities:
-            <input type="text" name="resp" placeholder="Department Responsibilities" value="<?php echo $row['resp']; ?>" required>
+        <h2>Responsibilities:
+            <input type="text" name="resp"
+                   value="<?php echo htmlspecialchars($row['resp'], ENT_QUOTES, 'UTF-8'); ?>" required>
         </h2>
 
         <h2>Annual Budget:
-            <input type="text" value="₹" name="budget" value="<?php echo $row['budget']; ?>" required>
+            <input type="text" name="budget"
+                   value="<?php echo htmlspecialchars($row['budget'], ENT_QUOTES, 'UTF-8'); ?>" required>
         </h2>
 
-        <h2>Department Status:
-            <label><input type="radio" name="status" value="Active" value="<?php echo $row['status']; ?>" required> Active</label>
-            <label><input type="radio" name="status" value="Inactive" value="<?php echo $row['status']; ?>" required> Inactive</label>
+        <h2>Status:
+            <label>
+                <input type="radio" name="status" value="Active"
+                    <?php if($row['status']==='Active') echo 'checked'; ?> required>
+                Active
+            </label>
+            <label>
+                <input type="radio" name="status" value="Inactive"
+                    <?php if($row['status']==='Inactive') echo 'checked'; ?> required>
+                Inactive
+            </label>
         </h2>
 
         <h2>Description:
-            <textarea name="description" placeholder="Description"><?php echo $row['description']; ?></textarea>
+            <textarea name="description"><?php
+                echo htmlspecialchars($row['description'], ENT_QUOTES, 'UTF-8');
+            ?></textarea>
         </h2>
 
-        <button type="submit">Submit</button>
+        <button type="submit">Save Changes</button>
     </form>
+</div>
+
+<?php include '../footer.php'; ?>
 </body>
 </html>

@@ -1,50 +1,101 @@
 <?php
 session_start();
 if (!isset($_SESSION['email'])) {
-  header('Location: ../login.php');
-  exit;
+    header('Location: ../login.php');
+    exit;
 }
 
+// Auto logout after 50 minutes of inactivity
+$timeout = 50 * 60;
 
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
+}
+$_SESSION['last_activity'] = time();
 
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = ""; // your MySQL password
-$dbname = "alldata";
-$conn = new mysqli($servername, $username, $password, $dbname);
+require_once '../db.php';
 
-// Check connection
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: form.php');
+    exit;
 }
 
-// Collect and sanitize form data
-$ename = mysqli_real_escape_string($conn, $_POST['ename']);
-$dob = mysqli_real_escape_string($conn, $_POST['dob']);
-$gender = mysqli_real_escape_string($conn, $_POST['gender']);
-$email = mysqli_real_escape_string($conn, $_POST['email']);
-$pnumber = mysqli_real_escape_string($conn, $_POST['pnumber']);
-$address = mysqli_real_escape_string($conn, $_POST['address']);
-$designation = mysqli_real_escape_string($conn, $_POST['designation']);
-$salary = mysqli_real_escape_string($conn, $_POST['salary']);
-$joining_date = mysqli_real_escape_string($conn, $_POST['joining_date']);
-$aadhar = mysqli_real_escape_string($conn, $_POST['aadhar']);
+$department_id = trim($_POST['department_id'] ?? '');
+$ename         = trim($_POST['ename'] ?? '');
+$dob           = trim($_POST['dob'] ?? '');
+$gender        = trim($_POST['gender'] ?? '');
+$email         = trim($_POST['email'] ?? '');
+$pnumber       = trim($_POST['pnumber'] ?? '');
+$address       = trim($_POST['address'] ?? '');
+$designation   = trim($_POST['designation'] ?? '');
+$salary        = trim($_POST['salary'] ?? '');
+$joining_date  = trim($_POST['joining_date'] ?? '');
+$aadhar        = trim($_POST['aadhar'] ?? '');
 
-// Insert data into table
-$sql = "INSERT INTO employees (ename, dob, gender, email, pnumber, address, 
-                              designation, salary, joining_date, aadhar)
-                    VALUES ('$ename', '$dob', '$gender', '$email', '$pnumber', '$address', 
-                            '$designation', '$salary', '$joining_date', '$aadhar')";
+// basic required checks
+if ($department_id === '' || $ename === '' || $dob === '' || $gender === '' || $email === '' ||
+    $pnumber === '' || $address === '' || $designation === '' ||
+    $salary === '' || $joining_date === '') {
+    die('All required fields must be filled correctly.');
+}
 
+// email format
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    die('Invalid email format.');
+}
 
-if ($conn->query($sql) === TRUE) {
-    //echo "New record created successfully";
+// phone length
+if (strlen($pnumber) < 10 || strlen($pnumber) > 13) {
+    die('Phone number length must be between 10 and 13 characters.');
+}
+
+// salary numeric
+if (!is_numeric($salary)) {
+    die('Salary must be numeric.');
+}
+
+// insert with required foreign key department_id
+$stmt = $conn->prepare(
+    "INSERT INTO employees
+     (department_id, ename, dob, gender, email, pnumber, address, designation, salary, joining_date, aadhar)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+);
+
+if (!$stmt) {
+    die('Prepare failed: ' . $conn->error);
+}
+
+// check department_id exists in departments table
+$check = $conn->prepare("SELECT department_id FROM departments WHERE department_id = ?");
+$check->bind_param("s", $department_id);
+$check->execute();
+$check->store_result();
+
+if ($check->num_rows === 0) {
+    $check->close();
+    echo "<script>
+        alert('Department ID does not exist.');
+        window.history.back();
+    </script>";
+    exit;
+}
+
+$check->close();
+
+$stmt->bind_param(
+    "sssssssssss",
+    $department_id, $ename, $dob, $gender, $email, $pnumber,
+    $address, $designation, $salary, $joining_date, $aadhar
+);
+
+if ($stmt->execute()) {
     header("Location: ../submit.php");
+    exit;
 } else {
-    echo "Error: " . $sql . "<br>" . $conn->error;
+    echo "Error saving employee: " . $stmt->error;
 }
-
-// Close connection
+$stmt->close();
 $conn->close();
-?>

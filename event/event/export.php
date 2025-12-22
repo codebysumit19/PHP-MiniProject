@@ -1,35 +1,47 @@
 <?php
 session_start();
 if (!isset($_SESSION['email'])) {
-  header('Location: ../login.php');
-  exit;
+    header('Location: ../login.php');
+    exit;
 }
 
+// Auto logout after 50 minutes (300 seconds) of inactivity
+$timeout = 50 * 60;
 
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "alldata";
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
+}
+$_SESSION['last_activity'] = time();
 
-$conn = new mysqli($servername, $username, $password, $dbname);
-if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
+require_once '../db.php';
 
-// Fetch data
-$sql = "SELECT * FROM events";
+$sql    = "SELECT * FROM events";
 $result = $conn->query($sql);
 
-header('Content-Type: text/csv');
+header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="events.csv"');
 
 $output = fopen('php://output', 'w');
-// Header row
-fputcsv($output, ['ID', 'Name', 'Address', 'Date', 'Start Time', 'End Time', 'Type', 'Happened']);
+fputcsv($output, [
+    'Event ID',
+    'Department ID',
+    'Name',
+    'Address',
+    'Date',
+    'Start Time',
+    'End Time',
+    'Type',
+    'Happened'
+]);
 
 if ($result && $result->num_rows > 0) {
     while ($row = $result->fetch_assoc()) {
         fputcsv($output, [
             $row['id'],
+            $row['department_id'],
             $row['name'],
             $row['address'],
             $row['date'],
@@ -40,7 +52,6 @@ if ($result && $result->num_rows > 0) {
         ]);
     }
 }
-
 fclose($output);
 $conn->close();
-?>
+exit;

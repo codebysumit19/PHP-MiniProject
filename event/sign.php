@@ -1,27 +1,37 @@
 <?php
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = ""; // your MySQL password
-$dbname = "alldata";
-$conn = new mysqli($servername, $username, $password, $dbname);
-// Check connection
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
+require_once 'db.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user    = trim($_POST['userName'] ?? '');
+    $email   = trim($_POST['email'] ?? '');
+    $pass    = $_POST['password'] ?? '';
+    $confirm = $_POST['confirm_password'] ?? '';
+
+    // basic validation
+    if ($user === '' || $email === '' || $pass === '') {
+        die('All fields are required.');
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        die('Invalid email format.');
+    }
+    if ($pass !== $confirm) {
+        die('Passwords do not match.');
+    }
+
+    // hash password
+    $hash = password_hash($pass, PASSWORD_DEFAULT);
+
+    // insert into DB
+    $stmt = $conn->prepare("INSERT INTO signup (userName, email, password) VALUES (?, ?, ?)");
+    $stmt->bind_param("sss", $user, $email, $hash);
+
+    if ($stmt->execute()) {
+        header("Location: successful.php");
+        exit;
+    } else {
+        echo "Error creating account.";
+    }
+    $stmt->close();
 }
 
-// Collect and sanitize form data
-$user = mysqli_real_escape_string($conn, $_POST['userName']);
-$email = mysqli_real_escape_string($conn, $_POST['email']);
-$pass = mysqli_real_escape_string($conn, $_POST['password']);
-// Insert data into table
-$sql = "INSERT INTO signup (userName, email, password) VALUES ('$user', '$email', '$pass')";
-if ($conn->query($sql) === TRUE) {
-    header("Location: login.php");
-} else {
-    echo "Error: " . $sql . "<br>" . $conn->error;
-}
-
-// Close connection
 $conn->close();
-?>

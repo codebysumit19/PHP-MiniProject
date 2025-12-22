@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Form Submitted</title>
+    <link rel="icon" type="image/png" href="fi-snsuxx-php-logo.jpg">
     <style>
         /* Reset & Base */
         * {
@@ -15,11 +16,19 @@
         body {
             font-family: 'Segoe UI', Tahoma, sans-serif;
             background: linear-gradient(135deg, #e8f5e9, #ffffff);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Center only main content between header and footer */
+        .main-wrapper {
+            flex: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            color: #333;
+            padding: 24px 12px 28px;
         }
 
         .container {
@@ -29,7 +38,7 @@
             border-radius: 16px;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
             max-width: 500px;
-            width: 90%;
+            width: 100%;
             animation: fadeIn 0.6s ease-in-out;
         }
 
@@ -58,14 +67,19 @@
             color: #4CAF50;
             margin-bottom: 10px;
         }
-
-        h3 {
+        h2 {
             font-size: 1.2rem;
             color: #555;
             margin-bottom: 20px;
         }
 
-        a {
+        h3 {
+            font-size: 1.2rem;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+
+        .btn-link {
             text-decoration: none;
             font-weight: bold;
             padding: 12px 20px;
@@ -77,19 +91,19 @@
             transition: background 0.3s ease, transform 0.2s ease;
         }
 
-        a:hover {
+        .btn-link:hover {
             background-color: #059669;
             transform: scale(1.05);
         }
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+            to   { opacity: 1; transform: translateY(0); }
         }
 
         @keyframes popIn {
             from { transform: scale(0); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
+            to   { transform: scale(1); opacity: 1; }
         }
 
         /* Responsive */
@@ -101,11 +115,19 @@
     </style>
 </head>
 <body>
+<?php
+$pageTitle = 'Form Submitted';
+$showExport = false;
+include 'header.php';
+?>
+<div class="main-wrapper">
     <div class="container">
         <div class="success-icon"></div>
-        <h1>Registration Successful</h1>
-        <h3>Go to the</h3>
-        <a href="link.php">Home Page</a>
+        <h1>Form Submitted Successfully</h1>
+        <h2>Go to the</h3>
+        <a href="link.php" class="btn-link">Home Page</a>
     </div>
+</div>
+<?php include 'footer.php'; ?>
 </body>
 </html>

@@ -4,229 +4,208 @@ if (!isset($_SESSION['email'])) {
     header('Location: ../login.php');
     exit;
 }
+
+// Auto logout after 50 minutes (300 seconds) of inactivity
+$timeout = 50 * 60;
+
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
+}
+$_SESSION['last_activity'] = time();
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="../get.css">
-    <link rel="stylesheet" href="../back.css">
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #e8f5e9, #ffffff);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
+<meta charset="UTF-8">
+<title>Event Form</title>
+<link rel="icon" type="image/png" href="../fi-snsuxx-php-logo.jpg">
+
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    html, body {
+        height: 100%;
+    }
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #e8f5e9, #ffffff);
+        display: flex;
+        flex-direction: column;
+    }
+    .main-wrapper {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 40px 16px;
+    }
+    .event-form-card {
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        padding: 24px 20px 28px;
+        width: 100%;
+        max-width: 600px;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+    .event-form-title {
+        text-align: center;
+        margin-bottom: 16px;
+        font-size: 1.7rem;
+        font-weight: 700;
+        color: #111827;
+    }
+    .field-group {
+        margin-top: 12px;
+    }
+    .field-group label {
+        display: block;
+        font-size: 0.98rem;
+        margin-bottom: 4px;
+        color: #111827;
+        font-weight: 600;
+    }
+    .field-group input[type="text"],
+    .field-group input[type="date"],
+    .field-group input[type="time"] {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        background: #f9fafb;
+        font-size: 0.95rem;
+    }
+    .radio-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+    }
+    .radio-group label {
+        font-weight: 400;
+        margin-right: 8px;
+    }
+    button {
+        background: #4CAF50;
+        color: #fff;
+        border: none;
+        padding: 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 1.05rem;
+        margin-top: 20px;
+        transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    button:hover {
+        background: #249f60;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 14px rgba(15, 118, 110, 0.3);
+    }
+    @media (min-width: 768px) {
+        .main-wrapper {
+            padding: 40px 16px;
         }
-
-        h1 {
-            text-align: center;
-            font-size: 1.8em;
-            margin-bottom: 25px;
+        .event-form-card {
+            padding: 24px;
         }
-
-        h2 {
-            font-size: 1.1em;
-        }
-
-        form {
-            background-color: white;
-            padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
-            width: 100%;
-            max-width: 600px;
-            overflow-y: auto;
-            max-height: 90vh;
-            transition: box-shadow 0.3s ease;
-        }
-
-        form:hover {
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-        }
-
-        input[type="text"],
-        input[type="date"],
-        input[type="time"] {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 1em;
-            background-color: #fafafa;
-            transition: all 0.3s ease;
-        }
-
-        input[type="radio"] {
-            margin: 0 8px;
-        }
-
-        button {
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            width: 100%;
-            font-size: 1.1em;
-            margin-top: 20px;
-            transition: background 0.3s ease, transform 0.2s ease;
-        }
-
-        button:hover {
-            background-color: #45a049;
-            transform: scale(1.02);
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        .radio-group {
-            display: flex;
-            align-items: center;
-            margin-top: 5px;
-        }
-
-        .radio-group label {
-            margin-right: 15px;
-            font-size: 1em;
-            color: #555;
-        }
-
-        /* Responsive design */
-        @media (max-width: 600px) {
-
-            h2,
-            input {
-                padding: 8px;
-            }
-
-            form {
-                font-size: 14px;
-            }
-        }
-
-
-        .container {
-            display: flex;
-            justify-content: space-between;
-            /* space between heading and button */
-            align-items: center;
-            /* vertical alignment */
-            padding: 16px 20px;
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-        }
-
-        /* Center the heading text inside its own space */
-        .container h1 {
-            margin: 0 auto;
-            /* centers text horizontally */
+        .event-form-title {
             font-size: 1.8rem;
-            font-weight: 700;
-            color: #111827;
-            text-align: center;
-            flex: 1;
-            /* takes full width so text stays centered */
         }
-
-        /* Button style */
-        .container a input[type="button"] {
-            -webkit-appearance: none;
-            appearance: none;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 8px;
+    }
+    @media (max-width: 480px) {
+        .main-wrapper {
+            padding: 20px 12px;
+        }
+        .event-form-card {
+            padding: 16px;
+            max-height: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+        .event-form-title {
+            font-size: 1.4rem;
+        }
+        button {
             font-size: 1rem;
-            font-weight: 600;
-            color: #ffffff;
-            background-color: #ef4444;
-            /* Red */
-            cursor: pointer;
-            transition: background-color 0.2s ease, transform 0.08s ease;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+            padding: 10px;
         }
-
-        .container a input[type="button"]:hover {
-            background-color: #dc2626;
-        }
-
-        .container a input[type="button"]:active {
-            transform: translateY(1px);
-        }
-
-        /* Mobile responsive */
-        @media (max-width: 520px) {
-            .container {
-                flex-direction: column;
-                align-items: center;
-                gap: 10px;
-            }
-
-            .container a input[type="button"] {
-                width: 100%;
-            }
-        }
-    </style>
+    }
+</style>
 </head>
-
 <body>
+<?php
+$pageTitle = 'Event Form';
+$showExport = false;
+include '../header.php';
+?>
 
-    <form method="POST" action="send.php">
-        <div class="container">
-            <h1>Event Form</h1>
-            <a href="../link.php"><input type="button" value="Home"></a>
-            <a href="../logout.php"><input type="button" value="Logout"></a>
-        </div>
-        <h2>
-            Event Name:
-            <input type="text" name="name" pattern="[A-Za-z\s]+"
-                title="Only letters and spaces allowed" placeholder="Write your event name" required>
-        </h2>
-        <h2>
-            Event Address:
-            <input type="text" name="address" pattern="[A-Za-z\s]+"
-                title="Only letters and spaces allowed" placeholder="Write your event address" required>
-        </h2>
-        <h2>
-            Event Date:
-            <input type="date" name="date" placeholder="Write your event date" required>
-        </h2>
-        <h2>
-            Event Start Time:
-            <input type="time" name="stime" placeholder="Write your event time" required>
-        </h2>
-        <h2>
-            Event End Time:
-            <input type="time" name="etime" placeholder="Write your event time" required>
-        </h2>
-        <h2>
-            Type of event:
-            <input type="text" name="type" placeholder="Write event type" required>
-        </h2>
-        <h2>
-            Event Happend:
-            Yes<input type="radio" name="happend" value="Yes" required>
-            No<input type="radio" name="happend" value="No" required>
-        </h2>
-        <button>Submit</button>
-    </form>
-    <div class="bottom-nav">
-        <a href="../link.php"><input type="button" value="Back"></a>
+<div class="main-wrapper">
+    <div class="event-form-card">
+        <h1 class="event-form-title">Event Form</h1>
+        <form method="POST" action="send.php">
+            <div class="field-group">
+                <label for="department_id">Department ID (departments.id)</label>
+                <input type="text" id="department_id" name="department_id"
+                       maxlength="100" required>
+            </div>
+
+            <div class="field-group">
+                <label for="name">Event Name</label>
+                <input type="text" id="name" name="name"
+                       pattern="[A-Za-z\s]+"
+                       title="Only letters and spaces allowed" required>
+            </div>
+
+            <div class="field-group">
+                <label for="address">Event Address</label>
+                <input type="text" id="address" name="address" required>
+            </div>
+
+            <div class="field-group">
+                <label for="date">Event Date</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+
+            <div class="field-group">
+                <label for="stime">Event Start Time</label>
+                <input type="time" id="stime" name="stime" required>
+            </div>
+
+            <div class="field-group">
+                <label for="etime">Event End Time</label>
+                <input type="time" id="etime" name="etime" required>
+            </div>
+
+            <div class="field-group">
+                <label for="type">Type of Event</label>
+                <input type="text" id="type" name="type" required>
+            </div>
+
+            <div class="field-group">
+                <label>Event Happened</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="happend" value="Yes" required> Yes
+                    </label>
+                    <label>
+                        <input type="radio" name="happend" value="No" required> No
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit">Submit</button>
+        </form>
     </div>
-</body>
+</div>
 
+<?php include '../footer.php'; ?>
+</body>
 </html>
